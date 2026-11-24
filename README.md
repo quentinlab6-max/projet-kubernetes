@@ -1,8 +1,12 @@
 # TaskBoard
 
-Projet Docker & Kubernetes (minikube).
+Projet Docker & Kubernetes.
 
 ## Auteurs
 
-- Quentin Labourdette
-- Paul Goujet
+| Membre | Partie |
+| --- | --- |
+| Paul Goujet | A - web |
+| Quentin Labourdette | B - base et infra |
+
+Le déploiment et les tests sont fait ensemble.
