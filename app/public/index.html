@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>TaskBoard</title>
+</head>
+<body>
+  <h1>TaskBoard</h1>
+  <p>servi par le pod : <strong id="pod">?</strong></p>
+  <form id="form">
+    <input id="titre" placeholder="nouvelle tache" required>
+    <button>ajouter</button>
+  </form>
+  <ul id="liste"></ul>
+
+  <script>
+    // petit raccourci pour appeler l'api
+    const api = (url, opts = {}) =>
+      fetch(url, { headers: { 'Content-Type': 'application/json' }, ...opts });
+
+    // on recharge toute la liste a chaque changement, c'est le plus simple
+    async function charger() {
+      const info = await (await api('/api/info')).json();
+      document.getElementById('pod').textContent = info.pod;
+
+      const taches = await (await api('/api/tasks')).json();
+      const ul = document.getElementById('liste');
+      ul.replaceChildren();
+
+      for (const t of taches) {
+        const li = document.createElement('li');
+
+        // on passe par textContent et jamais innerHTML
+        // comme ca une tache qui s'appelle <script> ne s'execute pas, pas de xss
+        const txt = document.createElement('span');
+        txt.textContent = (t.terminee ? 'ok ' : '') + t.titre;
+
+        const fini = document.createElement('button');
+        fini.textContent = t.terminee ? 'rouvrir' : 'terminer';
+        fini.onclick = async () => {
+          await api(`/api/tasks/${t.id}`, {
+            method: 'PUT',
+            body: JSON.stringify({ terminee: !t.terminee }),
+          });
+          charger();
+        };
+
+        const suppr = document.createElement('button');
+        suppr.textContent = 'supprimer';
+        suppr.onclick = async () => {
+          await api(`/api/tasks/${t.id}`, { method: 'DELETE' });
+          charger();
+        };
+
+        li.append(txt, ' ', fini, ' ', suppr);
+        ul.append(li);
+      }
+    }
+
+    document.getElementById('form').onsubmit = async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('titre');
+      await api('/api/tasks', {
+        method: 'POST',
+        body: JSON.stringify({ titre: input.value }),
+      });
+      input.value = '';
+      charger();
+    };
+
+    charger();
+  </script>
+</body>
+</html>
