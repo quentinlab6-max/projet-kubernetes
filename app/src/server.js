@@ -28,6 +28,10 @@ const pool = new Pool({
   connectionTimeoutMillis: 2000,
 });
 
+pool.on('error', (err) => {
+  console.error('erreur postgres :', err.message);
+});
+
 const app = express();
 
 app.use(express.json());
