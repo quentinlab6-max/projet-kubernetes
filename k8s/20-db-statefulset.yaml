@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db
+  namespace: taskboard
+  labels:
+    app: taskboard
+    tier: db
+spec:
+  serviceName: db
+  replicas: 1                          # une seule instance (pas de réplication Postgres ici)
+  selector:
+    matchLabels:                       # doit correspondre EXACTEMENT aux labels du template
+      app: taskboard
+      tier: db
+  template:
+    metadata:
+      labels:
+        app: taskboard
+        tier: db
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:                         # nom et user depuis la ConfigMap, mot de passe depuis le Secret
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef: { name: web-config, key: DB_NAME }
+            - name: POSTGRES_USER
+              valueFrom:
+                configMapKeyRef: { name: web-config, key: DB_USER }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: db-credentials, key: DB_PASSWORD }
+            - name: PGDATA             # sous-dossier : évite l'erreur "directory not empty" (lost+found)
+              value: /var/lib/postgresql/data/pgdata
+          volumeMounts:
+            - name: db-data            # les données sur le volume persistant
+              mountPath: /var/lib/postgresql/data
+            - name: db-init            # le SQL d'init
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+          readinessProbe:              # bonus DB-7 : prête = accepte les connexions
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits:   { cpu: 500m, memory: 512Mi }
+      volumes:
+        - name: db-init
+          configMap:
+            name: db-init
+  volumeClaimTemplates:                # crée un PVC par pod : ici "db-data-db-0"
+    - metadata:
+        name: db-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi

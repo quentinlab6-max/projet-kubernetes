@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: db-init
+  namespace: taskboard
+  labels:
+    app: taskboard
+    tier: db
+data:
+  # Chaque clé devient un fichier dans le volume. Garder synchronisé avec db/init.sql.
+  01-init.sql: |
+    CREATE TABLE IF NOT EXISTS taches (
+      id            SERIAL PRIMARY KEY,
+      titre         VARCHAR(200) NOT NULL,
+      terminee      BOOLEAN      NOT NULL DEFAULT FALSE,
+      date_creation TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+    );
+    INSERT INTO taches (titre, terminee) VALUES
+      ('Installer minikube', TRUE),
+      ('Écrire le Dockerfile', FALSE),
+      ('Déployer sur Kubernetes', FALSE);
