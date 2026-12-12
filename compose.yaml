@@ -16,7 +16,7 @@ services:
 
   web:
     build: ./app
-    image: taskboard-web:1.0.1
+    image: taskboard-web:1.0.2
     environment:
       DB_HOST: db
       DB_PORT: "5432"
