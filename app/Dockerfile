@@ -24,6 +24,10 @@ COPY package.json ./
 COPY src ./src
 COPY public ./public
 
+# on enleve npm, l'appli ne lance que node
+# trivy trouvait 51 cve dans les dependances internes de npm, ca les fait toutes disparaitre
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+
 # on tourne en utilisateur normal, pas en root
 # 1000 c'est l'uid de l'utilisateur node fourni par l'image
 # on met le numero et pas le nom, sinon kubernetes ne peut pas verifier que ce n'est pas root

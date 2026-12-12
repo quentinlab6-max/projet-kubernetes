@@ -30,7 +30,7 @@ spec:
       containers:
         - name: web
           # tag precis, l'image est deja sur le noeud
-          image: taskboard-web:1.0.1
+          image: taskboard-web:1.0.2
           # du coup on ne va pas la chercher sur docker hub
           imagePullPolicy: IfNotPresent
           ports:
