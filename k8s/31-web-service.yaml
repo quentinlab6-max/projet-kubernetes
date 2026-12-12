@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: taskboard
+  labels:
+    app: taskboard
+    tier: web
+spec:
+  # nodeport, c'est ce qui ouvre une porte depuis le navigateur
+  type: NodePort
+  # le trafic part vers les pods qui ont ces labels
+  selector:
+    app: taskboard
+    tier: web
+  ports:
+    - name: http
+      # port du service dans le cluster
+      port: 80
+      # on vise le port nomme http du deployment, donc 3000
+      targetPort: http
+      # port ouvert sur le noeud minikube
+      nodePort: 30080

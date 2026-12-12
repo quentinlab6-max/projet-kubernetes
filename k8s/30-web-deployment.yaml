@@ -1,0 +1,84 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: taskboard
+  labels:
+    app: taskboard
+    tier: web
+spec:
+  # 2 pods, comme ca si un meurt l'autre repond pendant qu'on le recree
+  replicas: 2
+  selector:
+    # ces labels doivent etre les memes que ceux du template en dessous
+    matchLabels:
+      app: taskboard
+      tier: web
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      # on ne descend jamais en dessous de 2 pods prets
+      maxUnavailable: 0
+      # on cree le nouveau avant de supprimer l'ancien
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: taskboard
+        tier: web
+    spec:
+      containers:
+        - name: web
+          # tag precis, l'image est deja sur le noeud
+          image: taskboard-web:1.0.1
+          # du coup on ne va pas la chercher sur docker hub
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          # toutes les cles de la configmap arrivent en variables
+          envFrom:
+            - configMapRef:
+                name: web-config
+          # seul le mot de passe vient du secret
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: DB_PASSWORD
+          # le process est vivant ? si non, kubernetes redemarre le conteneur
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+          # il peut servir du trafic ? si non, on le sort du service sans le redemarrer
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+            failureThreshold: 2
+          resources:
+            # ce qu'on reserve, ca sert a placer le pod
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            # le plafond, si on depasse la ram le pod est tue
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          securityContext:
+            # refuse de demarrer si l'image tourne en root
+            runAsNonRoot: true
+            runAsUser: 1000
+            # pas de sudo ni de setuid
+            allowPrivilegeEscalation: false
+            # l'appli n'ecrit rien donc on bloque l'ecriture
+            readOnlyRootFilesystem: true
+            capabilities:
+              # aucun privilege noyau
+              drop: ["ALL"]
