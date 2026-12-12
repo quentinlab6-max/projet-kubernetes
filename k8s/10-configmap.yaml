@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-config
+  namespace: taskboard
+  labels:
+    app: taskboard
+data:
+  DB_HOST: db            # le nom du Service de la base = son nom DNS
+  DB_PORT: "5432"        # toujours entre guillemets : une ConfigMap ne contient que des chaînes
+  DB_NAME: taskboard
+  DB_USER: taskboard
+  APP_PORT: "3000"
