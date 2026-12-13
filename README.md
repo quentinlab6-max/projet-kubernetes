@@ -68,7 +68,7 @@ bloqués en `ErrImagePull`.
 ```bash
 kubectl apply -f k8s/00-namespace.yaml
 kubectl create secret generic db-credentials -n taskboard \
-  --from-literal=DB_PASSWORD='un-mot-de-passe-long'
+  --from-literal=DB_PASSWORD='<un-mot-de-passe-long>'
 ```
 
 Le Secret se crée à la main. Il n'est pas dans le dépôt, seul le modèle
@@ -80,7 +80,7 @@ Le Secret se crée à la main. Il n'est pas dans le dépôt, seul le modèle
 kubectl apply -k k8s/
 ```
 
-C'est bien `-k` et pas `-f k8s/`. Avec `-f`, sinon kubectl essaie d'appliquer
+C'est bien `-k` et pas `-f k8s/`. Avec `-f`, kubectl essaie d'appliquer
 `kustomization.yaml` comme un objet et ça échoue.
 
 ### 5. Accéder à l'application
@@ -218,6 +218,31 @@ C'est ça qui prouve qu'il n'y a pas de coupure.
 Attention après le `undo`. Le cluster est bien revenu en 1.0.2, mais le fichier
 `k8s/30-web-deployment.yaml` dit toujours 1.1.0. Le dépôt ne décrit donc plus ce
 qui tourne vraiment. Remettez `image: taskboard-web:1.0.2` dans le fichier.
+
+## Bonus : vérifier la NetworkPolicy
+
+Seuls les pods qui portent le label `tier=web` ont le droit de joindre la base.
+
+Un pod sans label doit être bloqué :
+
+```bash
+kubectl run test-intrus --rm -i --restart=Never -n taskboard \
+  --image=postgres:16-alpine -- pg_isready -h db -p 5432 -t 5
+```
+
+Attendu : `db:5432 - no response`
+
+Le même pod avec le label `tier=web` doit passer :
+
+```bash
+kubectl run test-web --rm -i --restart=Never -n taskboard --labels=tier=web \
+  --image=postgres:16-alpine -- pg_isready -h db -p 5432 -t 5
+```
+
+Attendu : `db:5432 - accepting connections`
+
+Si les deux répondent `accepting connections`, c'est que le cluster n'a pas
+Calico. La règle est alors acceptée mais jamais appliquée.
 
 ## Nettoyage
 
