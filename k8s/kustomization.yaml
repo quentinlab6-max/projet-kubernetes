@@ -12,4 +12,4 @@ resources:
   - 31-web-service.yaml
   # bonus, à décommenter quand ils sont prêts :
   # - 40-ingress.yaml
-  # - 50-networkpolicy.yaml
+  - 50-networkpolicy.yaml

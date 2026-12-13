@@ -1,0 +1,21 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: db-allow-web-only
+  namespace: taskboard
+  labels:
+    app: taskboard
+    tier: db
+spec:
+  podSelector:                 # à QUI s'applique la règle : les pods de la base
+    matchLabels:
+      tier: db
+  policyTypes: ["Ingress"]     # on filtre le trafic ENTRANT ; tout ce qui n'est pas autorisé est bloqué
+  ingress:
+    - from:
+        - podSelector:         # QUI a le droit : les pods web du même namespace
+            matchLabels:
+              tier: web
+      ports:
+        - protocol: TCP
+          port: 5432
